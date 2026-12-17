@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hamilton Family Christmas</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #030306; overflow: hidden; cursor: none; }
+  body { font-family: Georgia, "Times New Roman", serif; color: #f3e6c8; }
+  canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; }
+  #sky { z-index: 0; } #fx { z-index: 1; } #snow { z-index: 4; pointer-events: none; } #top { z-index: 6; pointer-events: none; }
+  .family { position: fixed; z-index: 3; top: 19vh; left: 0; right: 0; text-align: center; font-style: italic;
+            font-size: 2.3vw; color: #ffe2a6; text-shadow: 0 0 1.2vw rgba(255,190,90,.45); transition: opacity .8s; }
+  .stage { position: fixed; inset: 0; z-index: 2; display: flex; flex-direction: column;
+           align-items: center; justify-content: center; text-align: center; padding-bottom: 4vh; transition: opacity .8s; }
+  .eyebrow { letter-spacing: .5em; text-transform: uppercase; font-size: 1.6vw; color: #d9b257; margin-top: 6vh; }
+  .count { display: flex; gap: 3.5vw; margin: 2.5vh 0 2.5vh; align-items: flex-start; }
+  .unit { min-width: 13vw; }
+  .num { font-size: 10vw; line-height: 1; color: #fff4dc; font-variant-numeric: tabular-nums;
+         text-shadow: 0 0 1.2vw rgba(255,190,90,.35); }
+  .lbl { margin-top: 1.2vh; font-size: 1.3vw; letter-spacing: .35em; text-transform: uppercase; color: #a8936a; }
+  .sep { font-size: 7vw; color: #8a1a1c; line-height: 1.3; }
+  .big { font-size: 8vw; color: #fff4dc; text-shadow: 0 0 2vw rgba(255,190,90,.6); line-height: 1.1; }
+  .huge { font-size: 16vw; line-height: 1; color: #fff4dc; text-shadow: 0 0 3vw rgba(255,200,120,.7); }
+  .fact { max-width: 60vw; font-style: italic; font-size: 2vw; color: #e3cf9f; min-height: 6vw; transition: opacity 1.2s; }
+  .fact.out { opacity: 0; }
+  .fact small { display: block; font-style: normal; letter-spacing: .3em; font-size: 1vw; color: #b0383a;
+                text-transform: uppercase; margin-bottom: .8vh; }
+  .clock { position: fixed; z-index: 3; right: 4vw; bottom: 6vh; text-align: right; }
+  .time { font-size: 4.2vw; color: #fff4dc; font-variant-numeric: tabular-nums; }
+  .date { font-size: 1.4vw; letter-spacing: .2em; text-transform: uppercase; color: #a8936a; }
+  .weather { position: fixed; z-index: 3; left: 4vw; top: 19vh; font-size: 1.5vw; color: #e3cf9f; line-height: 1.5; transition: opacity .8s; }
+  .weather b { font-size: 2.6vw; font-weight: normal; color: #fff4dc; }
+  .weather span { display: block; font-size: 1.05vw; letter-spacing: .18em; text-transform: uppercase; color: #a8936a; }
+  .tree { position: fixed; z-index: 3; left: 3vw; bottom: 5vh; width: 11vw; transition: opacity .8s; }
+  .banner { position: fixed; z-index: 3; bottom: 27vh; left: 0; right: 0; text-align: center; font-size: 1.6vw;
+            letter-spacing: .25em; text-transform: uppercase; color: #ffd98a; opacity: 0; transition: opacity 1s; }
+  .banner.on { opacity: 1; }
+  .hint { position: fixed; z-index: 7; bottom: 2.2vh; left: 0; right: 0; text-align: center; font-size: 1.05vw;
+          letter-spacing: .12em; color: #a8936a; opacity: 0; transition: opacity 1s; }
+  .hint.on { opacity: .9; }
+  .hint i { font-style: normal; color: #ffd98a; margin: 0 .3vw 0 1.4vw; }
+  .toast { position: fixed; z-index: 7; top: 44vh; left: 0; right: 0; text-align: center; font-size: 2vw; color: #ffe2a6;
+           letter-spacing: .2em; text-transform: uppercase; opacity: 0; transition: opacity .5s; }
+  .toast.on { opacity: 1; }
+  .game { position: fixed; z-index: 5; top: 20vh; left: 0; right: 0; text-align: center; display: none; }
+  .game .score { font-size: 5vw; color: #fff4dc; }
+  .game .sub { font-size: 1.3vw; letter-spacing: .3em; text-transform: uppercase; color: #a8936a; }
+  .game .over { margin-top: 12vh; font-size: 2.4vw; color: #ffe2a6; }
+  body.playing .stage, body.playing .tree, body.playing .family, body.playing .weather { opacity: 0; }
+  body.playing .game { display: block; }
+  body.finale .family { opacity: 0; }
+  #treeLights circle { animation: tw 2.8s ease-in-out infinite alternate; }
+  #star { animation: tw 3.5s ease-in-out infinite alternate; }
+  @keyframes tw { from { opacity: 1; } to { opacity: .45; } }
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas>
+<canvas id="fx"></canvas>
+<div class="family" id="family">Merry Christmas from the Hamilton Family</div>
+<div class="weather" id="weather"></div>
+<div class="banner" id="banner">Santa sighting!</div>
+<div class="stage" id="stage">
+  <div class="eyebrow" id="eyebrow">Christmas is coming</div>
+  <div class="count" id="count"></div>
+  <div class="fact" id="fact"></div>
+</div>
+<svg class="tree" viewBox="0 0 120 150" aria-hidden="true">
+  <defs><radialGradient id="tg" cx="50%" cy="60%" r="60%"><stop offset="0" stop-color="#ffb347" stop-opacity=".25"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient></defs>
+  <ellipse cx="60" cy="90" rx="60" ry="60" fill="url(#tg)"/>
+  <polygon points="60,10 90,56 75,56 100,94 81,94 110,132 10,132 39,94 20,94 45,56 30,56" fill="#0f3b22"/>
+  <polygon points="60,10 90,56 75,56 100,94 81,94 110,132 60,132" fill="#0b2d1a"/>
+  <rect x="53" y="132" width="14" height="9" fill="#3a2414"/>
+  <rect x="2" y="128" width="22" height="18" fill="#8a1a1c"/><rect x="11" y="128" width="4" height="18" fill="#e8c25a"/><rect x="2" y="135" width="22" height="4" fill="#e8c25a"/>
+  <rect x="92" y="124" width="26" height="22" fill="#1d4f8a"/><rect x="103" y="124" width="4" height="22" fill="#f4f0e6"/><rect x="92" y="133" width="26" height="4" fill="#f4f0e6"/>
+  <rect x="70" y="134" width="18" height="12" fill="#e8c25a"/><rect x="77" y="134" width="4" height="12" fill="#8a1a1c"/>
+  <g id="treeLights"></g>
+  <polygon id="star" points="60,0 64,8 73,8 66,14 69,23 60,17 51,23 54,14 47,8 56,8" fill="#ffd45a"/>
+</svg>
+<div class="clock"><div class="time" id="time"></div><div class="date" id="date"></div></div>
+<div class="game" id="game"><div class="sub">Catch the presents · avoid the coal</div><div class="score" id="score">0</div><div class="sub" id="gtime"></div><div class="over" id="gover"></div></div>
+<canvas id="snow"></canvas>
+<canvas id="top"></canvas>
+<div class="toast" id="toast"></div>
+<div class="hint" id="hint"><i>OK</i>Summon Santa<i>◀ ▶</i>Change scene<i>▲</i>Music on/off<i>▼</i>Play game&nbsp;&nbsp;·&nbsp;&nbsp;or number keys 5 · 4/6 · 2 · 8</div>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var LAT = 33.526, LON = -81.7956, PLACE = "Warrenville, SC";
+
+  // ---------- time (with ?test= modes for previewing) ----------
+  var offset = 0, q = location.search;
+  function at(y, mo, d, h, mi, s) { return new Date(y, mo, d, h, mi, s).getTime() - Date.now(); }
+  var Y0 = new Date().getFullYear();
+  if (/test=xmasmidnight/.test(q)) offset = at(Y0, 11, 24, 23, 59, 50);
+  else if (/test=xmas/.test(q)) offset = at(Y0, 11, 25, 10, 0, 0);
+  else if (/test=nymidnight/.test(q)) offset = at(Y0, 11, 31, 23, 59, 45);
+  else if (/test=newyear/.test(q)) offset = at(Y0, 11, 28, 20, 0, 0);
+  else if (/test=nyday/.test(q)) offset = at(Y0 + 1, 0, 1, 12, 0, 0);
+  function now() { return new Date(Date.now() + offset); }
+
+  function phaseOf(d) {
+    var m = d.getMonth(), day = d.getDate(), y = d.getFullYear();
+    if (m === 11 && day === 25) return { p: "xmas" };
+    if (m === 11 && day > 25) return { p: "newyear", target: new Date(y + 1, 0, 1), year: y + 1 };
+    if (m === 0 && day === 1) return { p: "nyday", year: y };
+    return { p: "christmas", target: new Date(y, 11, 25) };
+  }
+
+  // ---------- countdown display ----------
+  var xmasFacts = [
+    "Jingle Bells was first written for Thanksgiving, not Christmas.",
+    "Rudolph was invented in 1939 for a department store coloring book.",
+    "Santa would need to visit about 1,000 homes per second on Christmas Eve.",
+    "Tinsel was once made from real silver.",
+    "Christmas lights were first strung on a tree in 1882.",
+    "Every snowflake has six sides.",
+    "Eggnog started out as a medieval drink called posset.",
+    "Norway sends London a giant Christmas tree every year as a thank-you."
+  ];
+  var nyFacts = [
+    "The Times Square ball first dropped in 1907.",
+    "Eating 12 grapes at midnight is a New Year's tradition in Spain.",
+    "Auld Lang Syne means \"for old times' sake.\"",
+    "Fireworks were invented in ancient China."
+  ];
+  var fi = 0, lastPhase = null, lastKey = "", cells = {};
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function buildUnits() {
+    $("count").innerHTML = ["Days", "Hours", "Minutes", "Seconds"].map(function (l, i) {
+      return (i ? '<div class="sep">✦</div>' : "") + '<div class="unit"><div class="num" id="u' + i + '">0</div><div class="lbl">' + l + "</div></div>";
+    }).join("");
+    cells = { 0: $("u0"), 1: $("u1"), 2: $("u2"), 3: $("u3") };
+  }
+  function setBig(html, key) { if (lastKey !== key) { $("count").innerHTML = html; lastKey = key; cells = {}; } }
+  function setCell(i, v) { if (cells[i] && cells[i].textContent !== String(v)) cells[i].textContent = v; }
+
+  function tick() {
+    var d = now(), ph = phaseOf(d), fam = $("family");
+    if (lastPhase && lastPhase !== ph.p && (ph.p === "xmas" || ph.p === "nyday")) celebrate(true);
+    lastPhase = ph.p;
+    if (ph.p === "christmas" || ph.p === "newyear") {
+      var diff = Math.max(0, Math.floor((ph.target - d) / 1000));
+      if (ph.p === "newyear" && diff <= 10) {
+        setBig('<div class="huge" id="ten"></div>', "ten");
+        $("ten").textContent = diff;
+        $("eyebrow").textContent = "Here it comes";
+        ballDrop = 1 - diff / 10; document.body.classList.add("finale");
+      } else {
+        ballDrop = -1; document.body.classList.remove("finale");
+        if (lastKey !== "units") { buildUnits(); lastKey = "units"; }
+        var days = Math.floor(diff / 86400);
+        setCell(0, days); setCell(1, pad(Math.floor(diff % 86400 / 3600)));
+        setCell(2, pad(Math.floor(diff % 3600 / 60))); setCell(3, pad(diff % 60));
+        if (ph.p === "christmas") {
+          isEve = days === 0;
+          $("eyebrow").textContent = isEve ? "Santa is on his way" : days === 1 ? "Christmas Eve Eve" : "Christmas is coming";
+          fam.textContent = "Merry Christmas from the Hamilton Family";
+        } else {
+          $("eyebrow").textContent = "Counting down to " + ph.year;
+          fam.textContent = "Happy New Year from the Hamilton Family";
+        }
+      }
+    } else {
+      ballDrop = -1; isEve = false; document.body.classList.remove("finale");
+      setBig('<div class="big">' + (ph.p === "xmas" ? "Merry Christmas" : "Happy New Year") + "</div>", ph.p);
+      $("eyebrow").textContent = ph.p === "xmas" ? "It's finally here" : "Welcome, " + ph.year;
+      fam.textContent = "Love, the Hamilton Family";
+    }
+    celebrating = (ph.p === "xmas" || ph.p === "nyday");
+    var hr = d.getHours();
+    $("time").textContent = ((hr % 12) || 12) + ":" + pad(d.getMinutes()) + (hr < 12 ? " AM" : " PM");
+    var dn = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+    var mn = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+    $("date").textContent = dn[d.getDay()] + " · " + mn[d.getMonth()] + " " + d.getDate();
+  }
+  function showFact() {
+    var ph = phaseOf(now()).p, list = (ph === "newyear" || ph === "nyday") ? nyFacts : xmasFacts;
+    var el = $("fact"); el.classList.add("out");
+    setTimeout(function () { el.innerHTML = "<small>Did you know</small>" + list[fi++ % list.length]; el.classList.remove("out"); }, 1200);
+  }
+
+  // ---------- weather (Open-Meteo, no key needed) ----------
+  var WMO = { 0: ["☀", "Clear"], 1: ["🌤", "Mostly clear"], 2: ["⛅", "Partly cloudy"], 3: ["☁", "Cloudy"], 45: ["🌫", "Fog"], 48: ["🌫", "Fog"],
+    51: ["🌦", "Drizzle"], 53: ["🌦", "Drizzle"], 55: ["🌧", "Drizzle"], 61: ["🌧", "Light rain"], 63: ["🌧", "Rain"], 65: ["🌧", "Heavy rain"],
+    66: ["🌧", "Freezing rain"], 67: ["🌧", "Freezing rain"], 71: ["🌨", "Light snow"], 73: ["🌨", "Snow"], 75: ["❄", "Heavy snow"], 77: ["🌨", "Snow"],
+    80: ["🌦", "Showers"], 81: ["🌧", "Showers"], 82: ["⛈", "Downpours"], 85: ["🌨", "Snow showers"], 86: ["❄", "Snow showers"], 95: ["⛈", "Storms"], 96: ["⛈", "Storms"], 99: ["⛈", "Storms"] };
+  function loadWeather() {
+    if (!window.fetch) return;
+    var url = "https://api.open-meteo.com/v1/forecast?latitude=" + LAT + "&longitude=" + LON +
+      "&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,snowfall_sum" +
+      "&temperature_unit=fahrenheit&timezone=America%2FNew_York&forecast_days=1";
+    fetch(url).then(function (r) { return r.json(); }).then(function (j) {
+      var c = j.current, dly = j.daily, w = WMO[c.weather_code] || ["", ""];
+      var snow = dly.snowfall_sum[0] > 0 ? (dly.precipitation_probability_max[0] + "%") : "0%";
+      $("weather").innerHTML = "<span>" + PLACE + "</span><b>" + w[0] + " " + Math.round(c.temperature_2m) + "°</b> " + w[1] +
+        "<span>High " + Math.round(dly.temperature_2m_max[0]) + "° · Low " + Math.round(dly.temperature_2m_min[0]) + "° · Snow chance " + snow + "</span>";
+    }).catch(function () {});
+  }
+
+  // ---------- tree lights ----------
+  var tl = $("treeLights"), tp = [[52,44],[68,50],[42,78],[62,72],[80,84],[32,112],[54,106],[74,116],[94,120],[44,124],[60,90]];
+  var tc = ["#ffb347","#e0322c","#ffe3a3","#3fbf6a"];
+  tp.forEach(function (p, i) {
+    var c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+    c.setAttribute("cx", p[0]); c.setAttribute("cy", p[1]); c.setAttribute("r", 3); c.setAttribute("fill", tc[i % 4]);
+    c.style.animationDelay = (-i * .7) + "s"; tl.appendChild(c);
+  });
+
+  // ---------- canvases & shared state ----------
+  var K = $("sky"), F = $("fx"), S = $("snow"), T = $("top");
+  var kc = K.getContext("2d"), fc = F.getContext("2d"), sc = S.getContext("2d"), tcx = T.getContext("2d");
+  var W, H, stars = [], bulbs = [], wires = [], flakes = [], pile, sparks = [], shoot = null, sleigh = null;
+  var scene = 0, scenes = ["Starry night", "Cozy fireplace", "Snowy village"];
+  try { scene = (+localStorage.getItem("xmasScene") || 0) % 3; } catch (e) {}
+  var isEve = false, celebrating = false, ballDrop = -1, embers = [], village = [], fireBox = null;
+  var cols = [[255,183,80],[230,40,34],[255,225,160],[50,190,100],[255,183,80],[245,240,225]];
+  var sprites = {};
+  function glowSprite(rgb, size, a) {
+    var k = rgb + "|" + size + "|" + a; if (sprites[k]) return sprites[k];
+    var cv = document.createElement("canvas"); cv.width = cv.height = size; var x = cv.getContext("2d"), r = size / 2;
+    var g = x.createRadialGradient(r, r, 0, r, r, r);
+    g.addColorStop(0, "rgba(" + rgb + "," + a + ")"); g.addColorStop(1, "rgba(" + rgb + ",0)");
+    x.fillStyle = g; x.fillRect(0, 0, size, size); return (sprites[k] = cv);
+  }
+  function bulbSprite(c) {
+    var k = "b" + c.join(","); if (sprites[k]) return sprites[k];
+    var cv = document.createElement("canvas"); cv.width = cv.height = 100; var x = cv.getContext("2d");
+    x.drawImage(glowSprite(c.join(","), 100, .5), 0, 0);
+    x.fillStyle = "rgb(" + c + ")"; x.beginPath(); x.ellipse(50, 50, 6.5, 11, 0, 0, 6.283); x.fill();
+    x.fillStyle = "rgba(255,255,240,.6)"; x.beginPath(); x.ellipse(48.5, 47, 2, 4, 0, 0, 6.283); x.fill();
+    return (sprites[k] = cv);
+  }
+
+  function setup() {
+    W = window.innerWidth; H = window.innerHeight;
+    [K, F, S, T].forEach(function (c) { c.width = W; c.height = H; });
+    stars = [];
+    for (var i = 0; i < 150; i++) stars.push({ x: Math.random() * W, y: Math.random() * H * .7, r: Math.random() * 1.3 + .2 });
+    bulbs = []; wires = [];
+    [[-0.02, 0.52, 0.03, 0.11], [0.48, 1.02, 0.03, 0.09]].forEach(function (s, si) {
+      var x0 = s[0] * W, x1 = s[1] * W, yt = s[2] * H, sag = s[3] * H, n = Math.round((x1 - x0) / (W / 26)), w = [];
+      for (var k = 0; k <= 40; k++) { var t = k / 40; w.push([x0 + (x1 - x0) * t, yt + sag * 4 * t * (1 - t)]); }
+      wires.push(w);
+      for (var j = 1; j < n; j++) { var t2 = j / n;
+        bulbs.push({ x: x0 + (x1 - x0) * t2, y: yt + sag * 4 * t2 * (1 - t2), c: cols[(j + si * 3) % cols.length], idx: bulbs.length }); }
+    });
+    flakes = []; var n2 = Math.min(140, Math.round(W * H / 14000));
+    for (var f = 0; f < n2; f++) flakes.push(newFlake(true));
+    pile = new Float32Array(Math.ceil(W / 8) + 2);
+    drawScene();
+  }
+  function newFlake(anyY) { var r = Math.random();
+    return { x: Math.random() * W, y: anyY ? Math.random() * H : -10, r: .8 + r * r * 3, v: .3 + r * 1.0, w: Math.random() * 6.28, a: .3 + r * .6 }; }
+
+  // ---------- static scene painting (done once per scene) ----------
+  function skyGradient(top, mid) {
+    var g = kc.createLinearGradient(0, 0, 0, H); g.addColorStop(0, top); g.addColorStop(.6, mid); g.addColorStop(1, "#020203");
+    kc.fillStyle = g; kc.fillRect(0, 0, W, H);
+  }
+  function moon() {
+    var mx = W * .9, my = H * .2, mr = H * .042;
+    kc.drawImage(glowSprite("255,245,220", 400, .2), mx - mr * 4, my - mr * 4, mr * 8, mr * 8);
+    kc.fillStyle = "#f6edd6"; kc.beginPath(); kc.arc(mx, my, mr, 0, 6.283); kc.fill();
+    kc.fillStyle = "rgba(200,190,170,.35)";
+    [[-.3,-.2,.18],[.25,.15,.14],[-.05,.35,.1]].forEach(function (c) { kc.beginPath(); kc.arc(mx + c[0] * mr, my + c[1] * mr, c[2] * mr, 0, 6.283); kc.fill(); });
+  }
+  function hills() {
+    kc.fillStyle = "#07090e"; kc.beginPath(); kc.moveTo(0, H);
+    for (var x = 0; x <= W; x += 20) kc.lineTo(x, H * .86 - Math.sin(x / W * 5 + 1) * H * .03 - Math.sin(x / W * 13) * H * .012);
+    kc.lineTo(W, H); kc.fill();
+  }
+  function fireplace() {
+    skyGradient("#140907", "#0b0504");
+    var fw = W * .3, fh = H * .2, fx0 = (W - fw) / 2, fy0 = H - fh, ex = W * .04;
+    kc.fillStyle = "#2a120c"; kc.fillRect(fx0 - ex, fy0 - H * .04, fw + ex * 2, fh + H * .04);
+    kc.strokeStyle = "rgba(0,0,0,.45)"; kc.lineWidth = 1;
+    for (var by = fy0 - H * .04, row = 0; by < H; by += H * .02, row++) {
+      kc.beginPath(); kc.moveTo(fx0 - ex, by); kc.lineTo(fx0 + fw + ex, by); kc.stroke();
+      for (var bx = fx0 - ex + (row % 2) * W * .015; bx < fx0 + fw + ex; bx += W * .03) { kc.beginPath(); kc.moveTo(bx, by); kc.lineTo(bx, by + H * .02); kc.stroke(); }
+    }
+    kc.fillStyle = "#050202"; kc.beginPath(); kc.moveTo(fx0, H); kc.lineTo(fx0, fy0 + fh * .25);
+    kc.quadraticCurveTo(fx0 + fw / 2, fy0 - fh * .15, fx0 + fw, fy0 + fh * .25); kc.lineTo(fx0 + fw, H); kc.fill();
+    kc.fillStyle = "#3b2416";
+    kc.save(); kc.translate(W / 2, H - fh * .12); kc.rotate(-.08); kc.fillRect(-fw * .3, -fh * .06, fw * .6, fh * .12); kc.restore();
+    kc.save(); kc.translate(W / 2, H - fh * .2); kc.rotate(.1); kc.fillRect(-fw * .26, -fh * .05, fw * .52, fh * .1); kc.restore();
+    kc.fillStyle = "#3a2214"; kc.fillRect(fx0 - W * .06, fy0 - H * .065, fw + W * .12, H * .028);
+    var sx = [fx0 + fw * .12, fx0 + fw * .37, fx0 + fw * .63, fx0 + fw * .88], scol = ["#8a1a1c", "#1d4f8a", "#8a1a1c", "#0f5a32"];
+    sx.forEach(function (x, i) {
+      var y = fy0 - H * .037, s = H * .0014;
+      kc.fillStyle = "#e9e3d6"; kc.fillRect(x - 14 * s, y, 28 * s, 10 * s);
+      kc.fillStyle = scol[i]; kc.beginPath(); kc.moveTo(x - 12 * s, y + 10 * s); kc.lineTo(x + 12 * s, y + 10 * s);
+      kc.lineTo(x + 12 * s, y + 40 * s); kc.quadraticCurveTo(x + 30 * s, y + 46 * s, x + 26 * s, y + 58 * s);
+      kc.quadraticCurveTo(x + 6 * s, y + 64 * s, x - 12 * s, y + 44 * s); kc.closePath(); kc.fill();
+    });
+    fireBox = { x: fx0, w: fw, y: H - fh * .14 };
+  }
+  function villageScene() {
+    skyGradient("#0a1228", "#060812"); moon();
+    function groundY(x) { return H * .9 - Math.sin(x / W * 4) * H * .015; }
+    kc.fillStyle = "#c9d3e3"; kc.beginPath(); kc.moveTo(0, H);
+    for (var x = 0; x <= W; x += 20) kc.lineTo(x, groundY(x)); kc.lineTo(W, H); kc.fill();
+    var houses = [[.2,.06,.1],[.27,.05,.08],[.34,.045,.12],[.41,.065,.09],[.5,.05,.1],[.57,.06,.085],[.65,.045,.11]];
+    houses.forEach(function (h, i) {
+      var x = W * h[0], w = W * h[1], hh = H * h[2], base = groundY(x) + 4;
+      if (i === 2) {
+        kc.fillStyle = "#0c0f1a"; kc.fillRect(x + w * .38, base - hh - w * 1.3, w * .24, w * 1.3);
+        kc.beginPath(); kc.moveTo(x + w * .3, base - hh - w * 1.3); kc.lineTo(x + w / 2, base - hh - w * 1.9); kc.lineTo(x + w * .7, base - hh - w * 1.3); kc.fill();
+      }
+      kc.fillStyle = "#0c0f1a"; kc.fillRect(x, base - hh, w, hh);
+      kc.beginPath(); kc.moveTo(x - w * .1, base - hh); kc.lineTo(x + w / 2, base - hh - w * .45); kc.lineTo(x + w * 1.1, base - hh); kc.fill();
+      kc.strokeStyle = "#e6ecf5"; kc.lineWidth = 3; kc.beginPath(); kc.moveTo(x - w * .1, base - hh); kc.lineTo(x + w / 2, base - hh - w * .45); kc.lineTo(x + w * 1.1, base - hh); kc.stroke();
+      for (var k = 0; k < 2; k++) {
+        var wx = x + w * (.2 + k * .42), wy = base - hh * .7, ww = w * .2, wh = hh * .25;
+        kc.drawImage(glowSprite("255,190,90", 120, .35), wx - ww, wy - wh, ww * 3, wh * 3);
+        kc.fillStyle = "#ffcf7a"; kc.fillRect(wx, wy, ww, wh);
+        village.push({ x: wx, y: wy, w: ww, h: wh, ph: Math.random() * 6 });
+      }
+    });
+  }
+  function drawScene() {
+    fireBox = null; village = []; embers = [];
+    if (scene === 1) fireplace();
+    else if (scene === 2) villageScene();
+    else { skyGradient("#050816", "#040409"); moon(); hills(); }
+    wires.forEach(function (w) { kc.strokeStyle = "#1c1c1c"; kc.lineWidth = 2; kc.beginPath();
+      w.forEach(function (p, i) { i ? kc.lineTo(p[0], p[1]) : kc.moveTo(p[0], p[1]); }); kc.stroke(); });
+    kc.fillStyle = "#222"; bulbs.forEach(function (b) { kc.fillRect(b.x - 3.5, b.y, 7, 8); });
+    if (pile) for (var i = 0; i < pile.length; i++) pile[i] = 0;
+  }
+  function setScene(n) {
+    scene = (n + scenes.length) % scenes.length; drawScene(); toast(scenes[scene]);
+    try { localStorage.setItem("xmasScene", scene); } catch (e) {}
+  }
+
+  // ---------- sleigh ----------
+  function drawReindeer(c, x, y, s, leg) {
+    c.save(); c.translate(x, y); c.scale(s, s);
+    c.beginPath(); c.ellipse(0, 0, 14, 6, 0, 0, 6.283); c.fill();
+    c.beginPath(); c.moveTo(11, -3); c.lineTo(18, -12); c.lineTo(21, -10); c.lineTo(15, -1); c.fill();
+    c.beginPath(); c.ellipse(21, -12, 5, 3, -.3, 0, 6.283); c.fill();
+    c.lineWidth = 1.6; c.beginPath(); c.moveTo(19, -15); c.lineTo(17, -22); c.moveTo(18, -19); c.lineTo(14, -21);
+    c.moveTo(22, -15); c.lineTo(24, -22); c.moveTo(23, -19); c.lineTo(27, -21); c.stroke();
+    c.lineWidth = 2.4; var a = Math.sin(leg) * 6;
+    c.beginPath(); c.moveTo(-9, 3); c.lineTo(-13 - a, 13); c.moveTo(-5, 3); c.lineTo(-3 + a, 13);
+    c.moveTo(7, 3); c.lineTo(12 + a, 12); c.moveTo(10, 3); c.lineTo(5 - a, 13); c.stroke();
+    c.restore();
+  }
+  function drawSleigh(c, sl, t) {
+    c.fillStyle = "#39456a"; c.strokeStyle = "#39456a";
+    var x = sl.x, y = sl.y + Math.sin(t * 2) * 6, s = sl.s;
+    c.save(); c.translate(x, y); c.scale(s, s);
+    c.beginPath(); c.moveTo(-40, -6); c.quadraticCurveTo(-44, -22, -30, -24); c.lineTo(-8, -18); c.lineTo(-4, 0); c.lineTo(-38, 2); c.closePath(); c.fill();
+    c.lineWidth = 2.5; c.beginPath(); c.moveTo(-46, 8); c.lineTo(-2, 8); c.quadraticCurveTo(6, 8, 4, 0); c.stroke();
+    c.beginPath(); c.arc(-24, -28, 7, 0, 6.283); c.fill();
+    c.beginPath(); c.moveTo(-28, -33); c.lineTo(-18, -44); c.lineTo(-20, -32); c.fill();
+    c.beginPath(); c.ellipse(-12, -26, 8, 7, 0, 0, 6.283); c.fill();
+    c.lineWidth = 1; c.beginPath(); c.moveTo(-4, -10); c.lineTo(150, -14); c.stroke();
+    c.restore();
+    for (var i = 0; i < 4; i++) drawReindeer(c, x + (30 + i * 34) * s, y - (8 + Math.sin(t * 6 + i) * 3) * s, s, t * 10 + i);
+    var nx = x + (30 + 3 * 34 + 25) * s, ny = y - (8 + Math.sin(t * 6 + 3) * 3 + 12) * s, ns = 28 * s;
+    c.drawImage(glowSprite("255,60,40", 64, 1), nx - ns / 2, ny - ns / 2, ns, ns);
+  }
+  var nextSleigh = 8000, nextShoot = 4000;
+  function launchSleigh(t, manual) {
+    if (sleigh) return;
+    var s = H / 900 * (.8 + Math.random() * .4);
+    sleigh = { x: -260 * s, y: H * (.27 + Math.random() * .05), s: s, v: W / 11 };
+    var b = $("banner"); if (document.body.classList.contains("finale")) b = { classList: { add: function () {}, remove: function () {} } };
+    b.textContent = manual ? "Ho ho ho!" : (isEve ? "Santa is passing by right now" : "Santa sighting!");
+    b.classList.add("on"); setTimeout(function () { b.classList.remove("on"); }, 4000);
+    nextSleigh = t + (isEve ? 25000 : 60000) + Math.random() * 20000;
+    if (manual) jingle();
+  }
+
+  // ---------- fireworks & confetti ----------
+  var fw = [], confetti = [], nextBurst = 0;
+  var fwCols = ["255,90,80", "255,210,110", "120,220,140", "140,180,255", "255,255,240", "255,140,220"];
+  function burst(x, y, big) {
+    var col = fwCols[Math.floor(Math.random() * fwCols.length)], n = big ? 90 : 55, u = H / 1080;
+    for (var i = 0; i < n && fw.length < 420; i++) {
+      var a = Math.random() * 6.283, sp = (big ? 260 : 190) * u * (.4 + Math.random() * .6);
+      fw.push({ x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0, max: 1.4 + Math.random() * .6, col: col });
+    }
+  }
+  function confettiBurst(n) {
+    var cc = ["#e0322c", "#ffd45a", "#3fbf6a", "#4f8fe8", "#ffffff", "#ff7ac8"];
+    for (var i = 0; i < n && confetti.length < 160; i++)
+      confetti.push({ x: Math.random() * W, y: -20 - Math.random() * H * .3, vy: 60 + Math.random() * 80, vx: -20 + Math.random() * 40,
+                      r: Math.random() * 6.28, vr: -4 + Math.random() * 8, w: 6 + Math.random() * 6, c: cc[i % cc.length] });
+  }
+  function celebrate(big) {
+    for (var i = 0; i < (big ? 6 : 2); i++) burst(W * (.15 + Math.random() * .7), H * (.12 + Math.random() * .3), big);
+    confettiBurst(big ? 140 : 40);
+    if (big) jingle();
+  }
+
+  // ---------- music box: public-domain carols, synthesized live ----------
+  var NOTE = { C: 0, "C#": 1, D: 2, "D#": 3, E: 4, F: 5, "F#": 6, G: 7, "G#": 8, A: 9, "A#": 10, B: 11 };
+  function freq(n) { var m = /^([A-G]#?)(\d)$/.exec(n); return 440 * Math.pow(2, ((+m[2] + 1) * 12 + NOTE[m[1]] - 69) / 12); }
+  function song(s) { return s.trim().split(/\s+/).map(function (t) { var p = t.split(":"); return [p[0], +p[1]]; }); }
+  var SONGS = [
+    song("E5:1 E5:1 E5:2 E5:1 E5:1 E5:2 E5:1 G5:1 C5:1.5 D5:.5 E5:4 F5:1 F5:1 F5:1.5 F5:.5 F5:1 E5:1 E5:1 E5:.5 E5:.5 E5:1 D5:1 D5:1 E5:1 D5:2 G5:2 " +
+         "E5:1 E5:1 E5:2 E5:1 E5:1 E5:2 E5:1 G5:1 C5:1.5 D5:.5 E5:4 F5:1 F5:1 F5:1.5 F5:.5 F5:1 E5:1 E5:1 E5:.5 E5:.5 G5:1 G5:1 F5:1 D5:1 C5:4"),
+    song("G4:1.5 A4:.5 G4:1 E4:3 G4:1.5 A4:.5 G4:1 E4:3 D5:2 D5:1 B4:3 C5:2 C5:1 G4:3 A4:2 A4:1 C5:1.5 B4:.5 A4:1 G4:1.5 A4:.5 G4:1 E4:3 " +
+         "A4:2 A4:1 C5:1.5 B4:.5 A4:1 G4:1.5 A4:.5 G4:1 E4:3 D5:2 D5:1 F5:1.5 D5:.5 B4:1 C5:3 E5:3 C5:1.5 G4:.5 E4:1 G4:1.5 F4:.5 D4:1 C4:6"),
+    song("G4:1.5 F4:.5 E4:1 D4:1 C4:1 D4:1 E4:1 C4:1 D4:.5 E4:.5 F4:.5 D4:.5 E4:1.5 D4:.5 C4:1 B3:1 C4:2 " +
+         "G4:1.5 F4:.5 E4:1 D4:1 C4:1 D4:1 E4:1 C4:1 D4:.5 E4:.5 F4:.5 D4:.5 E4:1.5 D4:.5 C4:1 B3:1 C4:2 " +
+         "D4:1.5 E4:.5 F4:1 D4:1 E4:1.5 F4:.5 G4:1 D4:1 E4:.5 F#4:.5 G4:1 A4:.5 B4:.5 C5:1 B4:1 A4:1 G4:2 " +
+         "G4:1.5 F4:.5 E4:1 D4:1 C4:1 D4:1 E4:1 C4:1 A4:.5 A4:.5 A4:.5 A4:.5 G4:1.5 F4:.5 E4:1 D4:1 C4:2"),
+    song("G4:1 C5:1 C5:.5 D5:.5 C5:.5 B4:.5 A4:1 A4:1 A4:1 D5:1 D5:.5 E5:.5 D5:.5 C5:.5 B4:1 G4:1 G4:1 E5:1 E5:.5 F5:.5 E5:.5 D5:.5 C5:1 A4:1 G4:.5 G4:.5 A4:1 D5:1 B4:1 C5:3")
+  ];
+  var actx = null, master = null, musicOn = false, songI = 0, noteI = 0, nextT = 0, BEAT = .42, schedTimer = null;
+  function audio() {
+    if (actx) return actx;
+    var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+    try { actx = new AC(); } catch (e) { return null; }
+    master = actx.createGain(); master.gain.value = .22;
+    var dl = actx.createDelay(), fb = actx.createGain(), wet = actx.createGain();
+    dl.delayTime.value = .28; fb.gain.value = .28; wet.gain.value = .25;
+    master.connect(actx.destination); master.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(wet); wet.connect(actx.destination);
+    return actx;
+  }
+  function bell(f, t, dur, vol) {
+    [[1, 1], [2, .28], [3.01, .08]].forEach(function (h) {
+      var o = actx.createOscillator(), g = actx.createGain();
+      o.type = "sine"; o.frequency.value = f * h[0];
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * h[1], t + .006);
+      g.gain.exponentialRampToValueAtTime(.0008, t + Math.max(.5, dur * 2.2));
+      o.connect(g); g.connect(master); o.start(t); o.stop(t + Math.max(.6, dur * 2.3));
+    });
+  }
+  function schedule() {
+    while (nextT < actx.currentTime + .5) {
+      var s = SONGS[songI], n = s[noteI];
+      bell(freq(n[0]), nextT, n[1] * BEAT, .5);
+      nextT += n[1] * BEAT; noteI++;
+      if (noteI >= s.length) { noteI = 0; songI = (songI + 1) % SONGS.length; nextT += BEAT * 4; }
+    }
+  }
+  function toggleMusic() {
+    if (!audio()) { toast("Music isn't supported here"); return; }
+    if (actx.state === "suspended") actx.resume();
+    musicOn = !musicOn;
+    if (musicOn) { nextT = actx.currentTime + .1; schedTimer = setInterval(schedule, 120); toast("♪ Music on"); }
+    else { clearInterval(schedTimer); toast("Music off"); }
+  }
+  function jingle() {
+    if (!actx || actx.state !== "running") return;
+    var t = actx.currentTime + .02;
+    ["G5", "E5", "C6", "G5", "E6"].forEach(function (n, i) { bell(freq(n), t + i * .09, .2, .25); });
+  }
+
+  // ---------- game: catch the presents ----------
+  var game = null, best = 0, held = { l: false, r: false };
+  try { best = +localStorage.getItem("xmasBest") || 0; } catch (e) {}
+  function startGame() {
+    game = { x: W / 2, items: [], score: 0, left: 45, spawn: 0, over: false };
+    document.body.classList.add("playing"); $("gover").innerHTML = ""; $("score").textContent = "0";
+  }
+  function endGame() {
+    game.over = true;
+    if (game.score > best) { best = game.score; try { localStorage.setItem("xmasBest", best); } catch (e) {} }
+    $("gover").innerHTML = "Time's up! Score " + game.score + " · Best " + best +
+      "<br><span style='font-size:1.2vw;color:#a8936a'>OK to play again · ▲ to exit</span>";
+    jingle();
+  }
+  function quitGame() { game = null; held.l = held.r = false; document.body.classList.remove("playing"); tcx.clearRect(0, 0, W, H); }
+  var giftCols = [["#8a1a1c", "#e8c25a"], ["#1d4f8a", "#f4f0e6"], ["#0f5a32", "#e0322c"], ["#e8c25a", "#8a1a1c"]];
+  function gameFrame(sec) {
+    var g = game, c = tcx, u = H / 1080; c.clearRect(0, 0, W, H);
+    if (!g.over) {
+      g.left -= sec; if (g.left <= 0) { g.left = 0; endGame(); }
+      $("gtime").textContent = Math.ceil(g.left) + " seconds left";
+      var spd = W * .9 * sec; if (held.l) g.x -= spd; if (held.r) g.x += spd;
+      g.x = Math.max(80 * u, Math.min(W - 80 * u, g.x));
+      g.spawn -= sec;
+      if (g.spawn <= 0) {
+        g.spawn = Math.max(.35, .9 - (45 - g.left) * .012);
+        g.items.push({ x: W * (.08 + Math.random() * .84), y: -40 * u, v: (230 + Math.random() * 120 + (45 - g.left) * 6) * u,
+                       coal: Math.random() < .18, c: giftCols[Math.floor(Math.random() * 4)], r: Math.random() * .6 - .3 });
+      }
+    }
+    var sy = H * .86, s = 30 * u;
+    for (var i = g.items.length - 1; i >= 0; i--) {
+      var it = g.items[i]; if (!g.over) it.y += it.v * sec;
+      if (!g.over && it.y > sy - 30 * u && it.y < sy + 10 * u && Math.abs(it.x - g.x) < 85 * u) {
+        g.score = Math.max(0, g.score + (it.coal ? -3 : 1)); $("score").textContent = g.score;
+        if (actx && actx.state === "running") bell(freq(it.coal ? "C3" : "E6"), actx.currentTime + .01, .15, .3);
+        g.items.splice(i, 1); continue;
+      }
+      if (it.y > H + 40) { g.items.splice(i, 1); continue; }
+      c.save(); c.translate(it.x, it.y); c.rotate(it.r);
+      if (it.coal) { c.fillStyle = "#1b1b1b"; c.beginPath(); c.arc(0, 0, s * .7, 0, 6.283); c.fill(); c.fillStyle = "#444"; c.fillRect(-s * .3, -s * .3, s * .2, s * .2); }
+      else { c.fillStyle = it.c[0]; c.fillRect(-s / 2, -s / 2, s, s); c.fillStyle = it.c[1]; c.fillRect(-s * .08, -s / 2, s * .16, s); c.fillRect(-s / 2, -s * .08, s, s * .16);
+             c.beginPath(); c.ellipse(-s * .15, -s * .58, s * .16, s * .1, -.5, 0, 6.283); c.ellipse(s * .15, -s * .58, s * .16, s * .1, .5, 0, 6.283); c.fill(); }
+      c.restore();
+    }
+    c.fillStyle = "#8a1a1c"; c.beginPath(); c.moveTo(g.x - 80 * u, sy - 22 * u); c.lineTo(g.x + 70 * u, sy - 22 * u);
+    c.quadraticCurveTo(g.x + 90 * u, sy - 22 * u, g.x + 85 * u, sy); c.lineTo(g.x - 80 * u, sy); c.closePath(); c.fill();
+    c.strokeStyle = "#e8c25a"; c.lineWidth = 4 * u; c.beginPath(); c.moveTo(g.x - 90 * u, sy + 12 * u); c.lineTo(g.x + 80 * u, sy + 12 * u);
+    c.quadraticCurveTo(g.x + 102 * u, sy + 12 * u, g.x + 96 * u, sy - 6 * u); c.stroke();
+  }
+
+  // ---------- remote / keyboard ----------
+  var hintT = null, toastT = null;
+  function showHint() { var h = $("hint"); h.classList.add("on"); clearTimeout(hintT); hintT = setTimeout(function () { h.classList.remove("on"); }, 7000); }
+  function toast(msg) { var t = $("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove("on"); }, 1600); }
+  document.addEventListener("keydown", function (e) {
+    var k = e.keyCode, handled = true;
+    audio(); if (actx && actx.state === "suspended") actx.resume();
+    if (game) {
+      if (k === 37 || k === 52) held.l = true;
+      else if (k === 39 || k === 54) held.r = true;
+      else if (k === 13 || k === 53) { if (game.over) startGame(); }
+      else if (k === 38 || k === 50) quitGame();
+      else handled = false;
+    } else {
+      showHint();
+      if (k === 13 || k === 53) launchSleigh(performance.now(), true);
+      else if (k === 37 || k === 52) setScene(scene - 1);
+      else if (k === 39 || k === 54) setScene(scene + 1);
+      else if (k === 38 || k === 50) toggleMusic();
+      else if (k === 40 || k === 56) startGame();
+      else if (k === 57) celebrate(true); // secret: 9 = fireworks
+      else handled = false;
+    }
+    if (handled) e.preventDefault();
+  });
+  document.addEventListener("keyup", function (e) {
+    if (e.keyCode === 37 || e.keyCode === 52) held.l = false;
+    if (e.keyCode === 39 || e.keyCode === 54) held.r = false;
+  });
+
+  // ---------- main loop ----------
+  var last = 0;
+  function frame(ts) {
+    requestAnimationFrame(frame);
+    if (ts - last < 33) return;
+    var dt = Math.min(3, (ts - last) / 16.7), sec = Math.min(.1, (ts - last) / 1000); last = ts;
+    var t = ts / 1000, i, j;
+    fc.clearRect(0, 0, W, H);
+    if (scene !== 1) {
+      fc.fillStyle = "#fff";
+      for (var g2 = 0; g2 < 3; g2++) { fc.globalAlpha = .3 + .5 * (.5 + .5 * Math.sin(t * (1 + g2 * .7) + g2 * 2)); fc.beginPath();
+        for (i = g2; i < stars.length; i += 3) { var st = stars[i]; fc.rect(st.x, st.y, st.r + .6, st.r + .6); } fc.fill(); }
+      fc.globalAlpha = 1;
+      if (!shoot && ts > nextShoot) { shoot = { x: W * (.2 + Math.random() * .6), y: H * (.05 + Math.random() * .2), life: 0 }; nextShoot = ts + 9000 + Math.random() * 12000; }
+      if (shoot) { shoot.life += sec; var p = shoot.life / 1.1, sx = shoot.x + p * W * .25, sy = shoot.y + p * H * .12;
+        fc.strokeStyle = "rgba(255,250,230," + Math.max(0, 1 - p) + ")"; fc.lineWidth = 2; fc.beginPath(); fc.moveTo(sx, sy); fc.lineTo(sx - 120, sy - 56); fc.stroke();
+        if (p >= 1) shoot = null; }
+    }
+    if (fireBox) {
+      var fl = .8 + .2 * Math.sin(t * 7) * Math.sin(t * 3.3);
+      fc.globalAlpha = .5 * fl; fc.drawImage(glowSprite("255,120,40", 256, .6), W * .15, H * .45, W * .7, H * .8); fc.globalAlpha = 1;
+      if (embers.length < 70) for (i = 0; i < 4; i++)
+        embers.push({ x: fireBox.x + fireBox.w * (.25 + Math.random() * .5), y: fireBox.y, vx: -10 + Math.random() * 20, vy: -(60 + Math.random() * 90), life: 0, max: .7 + Math.random() * .7, s: 40 + Math.random() * 40 });
+      fc.globalCompositeOperation = "lighter";
+      var fs = glowSprite("255,140,50", 64, .9), su = H / 1080 * 1.4;
+      for (j = embers.length - 1; j >= 0; j--) { var em = embers[j]; em.life += sec; em.x += em.vx * sec; em.y += em.vy * sec;
+        if (em.life > em.max) { embers.splice(j, 1); continue; }
+        var k2 = 1 - em.life / em.max, sz = em.s * k2 * su;
+        fc.globalAlpha = k2 * .8; fc.drawImage(fs, em.x - sz / 2, em.y - sz / 2, sz, sz); }
+      fc.globalAlpha = 1; fc.globalCompositeOperation = "source-over";
+    }
+    for (i = 0; i < village.length; i += 3) { var wv = village[i];
+      fc.fillStyle = "rgba(255,230,160," + (.15 + .15 * Math.sin(t * 1.5 + wv.ph)) + ")"; fc.fillRect(wv.x, wv.y, wv.w, wv.h); }
+    if (!sleigh && ts > nextSleigh && !game) launchSleigh(ts, false);
+    if (sleigh) {
+      sleigh.x += sleigh.v * sec; sleigh.y -= H * .012 * sec;
+      sparks.push({ x: sleigh.x - 40 * sleigh.s, y: sleigh.y + Math.random() * 10, vx: -20 - Math.random() * 40, vy: 10 + Math.random() * 30, life: 0 });
+      drawSleigh(fc, sleigh, t);
+      if (sleigh.x > W + 300) sleigh = null;
+    }
+    fc.fillStyle = "rgb(255,215,120)";
+    for (j = sparks.length - 1; j >= 0; j--) { var sp = sparks[j]; sp.life += sec; sp.x += sp.vx * sec; sp.y += sp.vy * sec;
+      if (sp.life > 1.6) { sparks.splice(j, 1); continue; }
+      fc.globalAlpha = 1 - sp.life / 1.6; fc.fillRect(sp.x, sp.y, 2.2, 2.2); }
+    fc.globalAlpha = 1;
+    var mode = Math.floor(t / 20) % 3;
+    for (i = 0; i < bulbs.length; i++) { var bl = bulbs[i], on;
+      if (mode === 0) on = .72 + .28 * Math.sin(t * 1.4 + bl.idx * 1.7);
+      else if (mode === 1) on = .35 + .65 * Math.max(0, Math.sin(t * 3 - bl.idx * .45));
+      else on = ((bl.idx + Math.floor(t * 2)) % 2) ? 1 : .35;
+      fc.globalAlpha = .45 + .55 * on; fc.drawImage(bulbSprite(bl.c), bl.x - 50, bl.y - 32); }
+    fc.globalAlpha = 1;
+    if (ballDrop >= 0) {
+      var bx = W / 2, by = H * .06 + ballDrop * H * .14, br = H * .035;
+      fc.fillStyle = "#555"; fc.fillRect(bx - 3, H * .04, 6, H * .2);
+      fc.drawImage(glowSprite("255,240,200", 128, .8), bx - br * 3, by - br * 3, br * 6, br * 6);
+      fc.fillStyle = "#fff6e0"; fc.beginPath(); fc.arc(bx, by, br, 0, 6.283); fc.fill();
+    }
+    if (celebrating && ts > nextBurst) { burst(W * (.15 + Math.random() * .7), H * (.1 + Math.random() * .3), false); if (Math.random() < .3) confettiBurst(25); nextBurst = ts + 1800 + Math.random() * 2500; }
+    if (fw.length) {
+      fc.globalCompositeOperation = "lighter";
+      for (j = fw.length - 1; j >= 0; j--) { var pt = fw[j]; pt.life += sec;
+        if (pt.life > pt.max) { fw.splice(j, 1); continue; }
+        pt.vx *= .985; pt.vy = pt.vy * .985 + 90 * sec; pt.x += pt.vx * sec; pt.y += pt.vy * sec;
+        fc.fillStyle = "rgba(" + pt.col + "," + (1 - pt.life / pt.max).toFixed(2) + ")"; fc.fillRect(pt.x, pt.y, 2.6, 2.6); }
+      fc.globalCompositeOperation = "source-over";
+    }
+    sc.clearRect(0, 0, W, H);
+    if (scene !== 1) {
+      sc.fillStyle = "#f4f7ff"; var nearF = [], farF = [];
+      for (j = 0; j < flakes.length; j++) { var fk = flakes[j];
+        fk.y += fk.v * dt; fk.w += .01 * dt; fk.x += Math.sin(fk.w) * .4 * dt;
+        var col = Math.max(0, Math.min(pile.length - 1, Math.round(fk.x / 8)));
+        if (fk.y > H - pile[col]) { if (pile[col] < H * .045) pile[col] += fk.r * .35; flakes[j] = newFlake(false); continue; }
+        (fk.a > .6 ? nearF : farF).push(fk); }
+      sc.globalAlpha = .85; sc.beginPath(); nearF.forEach(function (f) { sc.moveTo(f.x + f.r, f.y); sc.arc(f.x, f.y, f.r, 0, 6.283); }); sc.fill();
+      sc.globalAlpha = .45; sc.beginPath(); farF.forEach(function (f) { sc.moveTo(f.x + f.r, f.y); sc.arc(f.x, f.y, f.r, 0, 6.283); }); sc.fill();
+      sc.globalAlpha = 1;
+      for (j = 1; j < pile.length - 1; j++) pile[j] = pile[j] * .96 + (pile[j - 1] + pile[j + 1]) * .02;
+      sc.fillStyle = "#dfe6f2"; sc.beginPath(); sc.moveTo(0, H);
+      for (j = 0; j < pile.length; j++) sc.lineTo(j * 8, H - pile[j]);
+      sc.lineTo(W, H); sc.fill();
+    }
+    for (j = confetti.length - 1; j >= 0; j--) { var c3 = confetti[j];
+      c3.y += c3.vy * sec; c3.x += c3.vx * sec; c3.r += c3.vr * sec;
+      if (c3.y > H + 20) { confetti.splice(j, 1); continue; }
+      sc.fillStyle = c3.c; sc.fillRect(c3.x, c3.y, c3.w, c3.w * .45 * Math.abs(Math.cos(c3.r)) + 1); }
+    if (game) gameFrame(sec);
+  }
+
+  window.addEventListener("resize", setup);
+  setup(); tick(); setInterval(tick, 1000);
+  var ph0 = phaseOf(now()).p; $("fact").innerHTML = "<small>Did you know</small>" + ((ph0 === "newyear" || ph0 === "nyday") ? nyFacts : xmasFacts)[fi++]; setInterval(showFact, 15000);
+  loadWeather(); setInterval(loadWeather, 20 * 60 * 1000);
+  setTimeout(showHint, 1500);
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
