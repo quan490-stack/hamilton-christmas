@@ -12,7 +12,7 @@
   /* GPU-composited snow: smooth even on slow TVs */
   .snowwrap { position: fixed; inset: 0; z-index: 4; pointer-events: none; overflow: hidden; transition: opacity 1s; }
   .sway { position: absolute; inset: 0; animation: sway 9s ease-in-out infinite alternate; will-change: transform; }
-  .snowlayer { position: absolute; left: -5%; right: -5%; top: -512px; bottom: 0; background-repeat: repeat; will-change: transform;
+  .snowlayer { position: absolute; left: -3%; right: -3%; top: -512px; height: calc(100% + 512px); background-repeat: repeat; will-change: transform;
                animation: fall linear infinite; }
   @keyframes fall { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, 512px, 0); } }
   @keyframes sway { from { transform: translate3d(-1.2vw, 0, 0); } to { transform: translate3d(1.2vw, 0, 0); } }
@@ -244,7 +244,9 @@
 
   function setup() {
     W = window.innerWidth; H = window.innerHeight;
-    [K, F, S, T].forEach(function (c) { c.width = W; c.height = H; });
+    K.width = W; K.height = H;
+    [F, S, T].forEach(function (c) { c.width = Math.ceil(W / 2); c.height = Math.ceil(H / 2); c.getContext("2d").setTransform(.5, 0, 0, .5, 0, 0); });
+    S.style.display = "none"; T.style.display = "none";
     stars = [];
     for (var i = 0; i < 150; i++) stars.push({ x: Math.random() * W, y: Math.random() * H * .7, r: Math.random() * 1.3 + .2 });
     bulbs = []; wires = [];
@@ -464,7 +466,7 @@
   try { best = +localStorage.getItem("xmasBest") || 0; } catch (e) {}
   function startGame() {
     game = { x: W / 2, items: [], score: 0, left: 45, spawn: 0, over: false };
-    document.body.classList.add("playing"); $("gover").innerHTML = ""; $("score").textContent = "0";
+    T.style.display = "block"; document.body.classList.add("playing"); $("gover").innerHTML = ""; $("score").textContent = "0";
   }
   function endGame() {
     game.over = true;
@@ -473,7 +475,7 @@
       "<br><span style='font-size:1.2vw;color:#a8936a'>OK to play again · ▲ to exit</span>";
     jingle();
   }
-  function quitGame() { game = null; held.l = held.r = false; document.body.classList.remove("playing"); tcx.clearRect(0, 0, W, H); }
+  function quitGame() { game = null; held.l = held.r = false; document.body.classList.remove("playing"); tcx.clearRect(0, 0, W, H); T.style.display = "none"; }
   var giftCols = [["#8a1a1c", "#e8c25a"], ["#1d4f8a", "#f4f0e6"], ["#0f5a32", "#e0322c"], ["#e8c25a", "#8a1a1c"]];
   function gameFrame(sec) {
     var g = game, c = tcx, u = H / 1080; c.clearRect(0, 0, W, H);
@@ -544,7 +546,7 @@
   var last = 0;
   function frame(ts) {
     requestAnimationFrame(frame);
-    if (ts - last < 33) return;
+    if (ts - last < 30) return;
     var dt = Math.min(3, (ts - last) / 16.7), sec = Math.min(.1, (ts - last) / 1000); last = ts;
     var t = ts / 1000, i, j;
     fc.clearRect(0, 0, W, H);
@@ -607,7 +609,7 @@
         fc.fillStyle = "rgba(" + pt.col + "," + (1 - pt.life / pt.max).toFixed(2) + ")"; fc.fillRect(pt.x, pt.y, 2.6, 2.6); }
       fc.globalCompositeOperation = "source-over";
     }
-    if (confetti.length || hadConfetti) sc.clearRect(0, 0, W, H); hadConfetti = confetti.length > 0;
+    if (confetti.length || hadConfetti) { sc.clearRect(0, 0, W, H); S.style.display = confetti.length ? "block" : "none"; } hadConfetti = confetti.length > 0;
     for (j = confetti.length - 1; j >= 0; j--) { var c3 = confetti[j];
       c3.y += c3.vy * sec; c3.x += c3.vx * sec; c3.r += c3.vr * sec;
       if (c3.y > H + 20) { confetti.splice(j, 1); continue; }
@@ -627,7 +629,7 @@
   }
   (function buildSnow() {
     var wrap = document.createElement("div"); wrap.className = "snowwrap";
-    [[70, .6, 1.2, .45, false, 26, "9s"], [34, 1.2, 2, .7, false, 17, "7s"], [10, 2.4, 3.6, .85, true, 11, "5s"]].forEach(function (L) {
+    [[90, .6, 1.6, .55, false, 22, "9s"], [12, 2.2, 3.4, .85, true, 12, "6s"]].forEach(function (L) {
       var sway = document.createElement("div"); sway.className = "sway"; sway.style.animationDuration = L[6];
       var d = document.createElement("div"); d.className = "snowlayer";
       d.style.backgroundImage = "url(" + snowTile(L[0], L[1], L[2], L[3], L[4]) + ")";
