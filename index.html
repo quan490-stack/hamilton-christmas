@@ -58,6 +58,41 @@
   body.playing .elf, body.indoor .elf.outdoor { opacity: 0; }
   .dim { position: fixed; inset: 0; z-index: 8; background: #000; opacity: 0; pointer-events: none; transition: opacity 4s; }
   body.night .dim { opacity: .45; }
+  /* cinematic slow camera: each depth layer drifts a different amount */
+  #sky { transform-origin: 50% 40%; animation: camSky 70s ease-in-out infinite alternate; will-change: transform; }
+  @keyframes camSky { from { transform: scale(1.06) translate3d(-1.2vw, 0, 0); } to { transform: scale(1.06) translate3d(1.2vw, -.7vh, 0); } }
+  .wrapL, .wrapS { position: fixed; inset: 0; pointer-events: none; will-change: transform; }
+  .wrapS { z-index: 1; animation: camStars 70s ease-in-out infinite alternate; transition: opacity 3s; }
+  .wrapL { z-index: 1; animation: camLights 70s ease-in-out infinite alternate; }
+  @keyframes camStars { from { transform: translate3d(-.7vw, 0, 0); } to { transform: translate3d(.7vw, -.4vh, 0); } }
+  @keyframes camLights { from { transform: translate3d(-.3vw, 0, 0); } to { transform: translate3d(.3vw, 0, 0); } }
+  body.indoor .wrapS { opacity: 0 !important; }
+  /* lights dance with the music */
+  body.musicmode .lights { animation: none; opacity: .25; transition: opacity .45s ease-out; }
+  body.musicmode .lights.beat { opacity: 1; transition: none; }
+  /* live weather layers */
+  .wx { position: fixed; inset: 0; z-index: 4; pointer-events: none; overflow: hidden; opacity: 0; transition: opacity 3s; }
+  .wx.on { opacity: 1; }
+  .wx .tile { position: absolute; background-repeat: repeat; will-change: transform; }
+  .rain .tile { left: -10%; right: -10%; top: -512px; height: calc(100% + 512px); animation: fall linear infinite; }
+  .cloud .tile, .fog .tile { top: 0; left: 0; width: calc(100% + 1024px); height: 100%; animation: drift linear infinite; }
+  @keyframes drift { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-1024px, 0, 0); } }
+  body.indoor .wx { opacity: 0; }
+  .snowwrap.heavy .snowlayer { animation-duration: 8s !important; }
+  /* Santa tracker */
+  .track { width: 60vw; margin: 0 auto; }
+  .track .bar { position: relative; height: .5vh; margin: 4.5vh 1vw 1vh; border-radius: 1vh; background: rgba(255,255,255,.12); }
+  .track .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 1vh; background: linear-gradient(90deg, #cfae6e, #f1d39a); }
+  .track .dot { position: absolute; top: 50%; width: .8vh; height: .8vh; margin: -.4vh 0 0 -.4vh; border-radius: 50%; background: rgba(255,255,255,.45); }
+  .track .dot.done { background: #f1d39a; }
+  .track .dot.home { width: 1.4vh; height: 1.4vh; margin: -.7vh 0 0 -.7vh; background: #8fe0a8; box-shadow: 0 0 1vh #8fe0a8; }
+  .track .city { position: absolute; top: 1.4vh; transform: translateX(-50%); font-size: .75vw; font-weight: 500; letter-spacing: .15em; text-transform: uppercase; color: rgba(255,255,255,.5); white-space: nowrap; }
+  .track .city.home { color: #8fe0a8; }
+  .track .santa { position: absolute; top: -3.6vh; transform: translateX(-50%); font-size: 2.4vh; transition: left 2s linear; }
+  .track .msg { margin-top: 4.8vh; font-size: 1.6vw; color: #fff; }
+  .track .note { margin-top: .8vh; font-size: .75vw; letter-spacing: .2em; text-transform: uppercase; color: rgba(255,255,255,.35); }
+  .sleigh.land { animation: land 10s cubic-bezier(.3,.1,.3,1) forwards; }
+  @keyframes land { from { transform: translate3d(-40vw, 8vh, 0) scale(.8); } to { transform: translate3d(38vw, 74vh, 0) scale(1.5); } }
   .fps { position: fixed; z-index: 9; top: 1vh; left: 1vw; font: 500 1vw monospace; color: #0f0; background: rgba(0,0,0,.6); padding: .3vh .5vw; }
   .family { position: fixed; z-index: 3; top: 19vh; left: 0; right: 0; text-align: center;
             font-size: 1.8vw; letter-spacing: .12em; color: #f6ecd8; transition: opacity .8s; }
@@ -144,7 +179,7 @@
 <canvas id="snow"></canvas>
 <canvas id="top"></canvas>
 <div class="toast" id="toast"></div>
-<div class="hint" id="hint"><i>OK</i>Summon Santa<i>◀ ▶</i>Change scene<i>▲</i>Music on/off<i>▼</i>Game<i>7</i>Trivia<i>3</i>Found the elf!</div>
+<div class="hint" id="hint"><i>OK</i>Summon Santa<i>◀ ▶</i>Change scene<i>▲</i>Music on/off<i>▼</i>Game<i>7</i>Trivia<i>3</i>Found the elf!<i>1</i>Snow / real weather</div>
 
 <script>
 (function () {
@@ -161,6 +196,7 @@
   else if (/test=nymidnight/.test(q)) offset = at(Y0, 11, 31, 23, 59, 45);
   else if (/test=newyear/.test(q)) offset = at(Y0, 11, 28, 20, 0, 0);
   else if (/test=nyday/.test(q)) offset = at(Y0 + 1, 0, 1, 12, 0, 0);
+  else if (/test=eve/.test(q)) offset = at(Y0, 11, 24, 18, 30, 0);
   else if (/test=season/.test(q)) offset = at(Y0 + 1, 2, 1, 9, 0, 0);
   else if (/test=night/.test(q)) offset = at(Y0, 11, 18, 23, 0, 0);
   function now() { return new Date(Date.now() + offset); }
@@ -252,11 +288,18 @@
     if (lastPhase && lastPhase !== ph.p && (ph.p === "xmas" || ph.p === "nyday" || ph.p === "eventday")) celebrate(true);
     lastPhase = ph.p;
     var hr0 = d.getHours(), morning = hr0 >= 5 && hr0 < 11;
-    document.body.classList.toggle("night", hr0 >= 22 || hr0 < 6);
+    document.body.classList.toggle("night", (hr0 >= 22 || hr0 < 6) && ph.p !== "xmas" && ph.p !== "nyday" &&
+      !(ph.p === "christmas" && ph.target - d < 15 * 60000) && !(ph.p === "newyear" && ph.target - d < 15 * 60000));
     seasonPhase = ph.p;
     if (ph.p === "christmas" || ph.p === "newyear" || ph.p === "season") {
       var diff = Math.max(0, Math.floor((ph.target - d) / 1000));
-      if (ph.p === "newyear" && diff <= 10) {
+      if (ph.p === "christmas" && diff <= 10) {
+        setBig('<div class="huge" id="ten"></div>', "xten");
+        $("ten").textContent = diff;
+        $("eyebrow").textContent = "Santa is landing";
+        document.body.classList.add("finale"); tracking = false;
+        if (!landing) { landing = true; launchSleigh(performance.now(), "land"); }
+      } else if (ph.p === "newyear" && diff <= 10) {
         setBig('<div class="huge" id="ten"></div>', "ten");
         $("ten").textContent = diff;
         $("eyebrow").textContent = "Here it comes";
@@ -269,6 +312,8 @@
         setCell(2, pad(Math.floor(diff % 3600 / 60))); setCell(3, pad(diff % 60));
         if (ph.p === "christmas") {
           isEve = days === 0;
+          if (isEve) { if (!tracking || d.getSeconds() % 5 === 0) { $("fact").innerHTML = trackerHTML(d); $("fact").classList.remove("out"); } tracking = true; }
+          else tracking = false;
           $("eyebrow").textContent = isEve ? "Santa is on his way" : days === 1 ? "Christmas Eve Eve" : "Christmas is coming";
           fam.textContent = morning ? "Good morning, Hamiltons" : "Merry Christmas from the Hamilton Family";
         } else if (ph.p === "season") {
@@ -284,7 +329,8 @@
       ballDrop = -1; isEve = false; document.body.classList.remove("finale");
       var bigText = ph.p === "xmas" ? "Merry Christmas" : ph.p === "nyday" ? "Happy New Year" : ph.name;
       setBig('<div class="big">' + esc(bigText) + "</div>", ph.p + bigText);
-      $("eyebrow").textContent = ph.p === "xmas" ? "It's finally here" : ph.p === "nyday" ? "Welcome, " + ph.year : "Today's the day";
+      tracking = false;
+      $("eyebrow").textContent = ph.p === "xmas" ? (kidsNames() ? "Santa came, " + kidsNames() + "!" : "Santa came!") : ph.p === "nyday" ? "Welcome, " + ph.year : "Today's the day";
       fam.textContent = "Love, the Hamilton Family";
     }
     celebrating = (ph.p === "xmas" || ph.p === "nyday" || ph.p === "eventday");
@@ -294,7 +340,37 @@
     var mn = ["January","February","March","April","May","June","July","August","September","October","November","December"];
     $("date").textContent = dn[d.getDay()] + " · " + mn[d.getMonth()] + " " + d.getDate();
   }
-  var niceUntil = 0, seasonPhase = "christmas", factN = 0;
+  var niceUntil = 0, seasonPhase = "christmas", factN = 0, tracking = false;
+  var CITIES = [["Kiritimati", 14], ["Auckland", 13], ["Sydney", 11], ["Tokyo", 9], ["Beijing", 8], ["New Delhi", 5.5], ["Dubai", 4],
+    ["Moscow", 3], ["Cairo", 2], ["Paris", 1], ["London", 0], ["Rio de Janeiro", -3], ["Warrenville", -5], ["Chicago", -6],
+    ["Denver", -7], ["Los Angeles", -8], ["Anchorage", -9], ["Honolulu", -10]];
+  function kidsNames() {
+    var k = CFG.niceList.filter(function (n) { return !/^(mom|dad|mommy|daddy|mama|papa|grandma|grandpa|nana|papa)$/i.test(String(n).trim()); });
+    return k.length > 1 ? k.slice(0, -1).join(", ") + " & " + k[k.length - 1] : k.join("");
+  }
+  function trackerHTML(d) {
+    var xmasUTC = Date.UTC(d.getFullYear(), 11, 25), off = (xmasUTC - d.getTime()) / 3600000;
+    var pos = function (o) { return Math.max(0, Math.min(100, (14 - o) / 24 * 100)); };
+    var p = pos(off), msg;
+    if (off > 14) {
+      var take = new Date(xmasUTC - 14 * 3600000), h = take.getHours();
+      msg = "Santa takes off at " + ((h % 12) || 12) + ":" + pad(take.getMinutes()) + (h < 12 ? " AM" : " PM") + ". Final sleigh checks underway.";
+    } else {
+      var here = CITIES[0];
+      for (var i = 0; i < CITIES.length; i++) if (CITIES[i][1] >= off - .01) here = CITIES[i];
+      var toHome = off - (-5);
+      if (toHome > 1.5) msg = "Santa is delivering in " + here[0] + " right now · He reaches Warrenville in about " + Math.round(toHome) + " hours";
+      else if (toHome > 0) msg = "Santa is almost to Warrenville. Time for bed!";
+      else msg = "Santa has been to Warrenville! Now visiting " + here[0];
+    }
+    var labels = { "Tokyo": 1, "Paris": 1, "Warrenville": 1, "Honolulu": 1, "Sydney": 1 };
+    return "<small>Santa tracker</small><div class='track'><div class='bar'><div class='fill' style='width:" + p + "%'></div>" +
+      CITIES.map(function (c) { var x = pos(c[1]), home = c[0] === "Warrenville";
+        return "<div class='dot" + (x <= p ? " done" : "") + (home ? " home" : "") + "' style='left:" + x + "%'></div>" +
+          (labels[c[0]] ? "<div class='city" + (home ? " home" : "") + "' style='left:" + x + "%'>" + (home ? "Home" : c[0]) + "</div>" : ""); }).join("") +
+      "<div class='santa' style='left:" + p + "%'>🛷</div></div><div class='msg'>" + msg + "</div>" +
+      "<div class='note'>Santa's route, following midnight around the world</div></div>";
+  }
   function factList() {
     if (seasonPhase === "newyear" || seasonPhase === "nyday") return nyFacts;
     if (seasonPhase === "season" || seasonPhase === "eventday") {
@@ -304,7 +380,7 @@
     return xmasFacts;
   }
   function showFact() {
-    if (Date.now() < niceUntil || quiz) return;
+    if (Date.now() < niceUntil || quiz || tracking) return;
     var el = $("fact"); el.classList.add("out"); factN++;
     var xmasTime = seasonPhase === "christmas" || seasonPhase === "xmas";
     setTimeout(function () {
@@ -331,6 +407,7 @@
       "&temperature_unit=fahrenheit&timezone=America%2FNew_York&forecast_days=1";
     fetch(url).then(function (r) { return r.json(); }).then(function (j) {
       var c = j.current, dly = j.daily, w = WMO[c.weather_code] || ["", ""];
+      wxCode = c.weather_code; applyWeather();
       var snow = dly.snowfall_sum[0] > 0 ? (dly.precipitation_probability_max[0] + "%") : "0%";
       $("weather").innerHTML = "<span>" + PLACE + "</span><b>" + w[0] + " " + Math.round(c.temperature_2m) + "°</b> " + w[1] +
         "<span>High " + Math.round(dly.temperature_2m_max[0]) + "° · Low " + Math.round(dly.temperature_2m_min[0]) + "° · Snow chance " + snow + "</span>";
@@ -352,7 +429,7 @@
   var W, H, stars = [], bulbs = [], wires = [], flakes = [], pile, sparks = [], shoot = null, sleigh = null;
   var scene = 0, scenes = ["Starry night", "Cozy fireplace", "Snowy village"];
   try { scene = (+localStorage.getItem("xmasScene") || 0) % 3; } catch (e) {}
-  var isEve = false, celebrating = false, ballDrop = -1, embers = [], village = [], fireBox = null;
+  var landing = false, isEve = false, celebrating = false, ballDrop = -1, embers = [], village = [], fireBox = null;
   var cols = [[255,196,120],[255,236,200],[232,72,64],[255,214,150],[120,200,150],[255,240,220]];
   var sprites = {};
   function glowSprite(rgb, size, a) {
@@ -371,6 +448,7 @@
     return (sprites[k] = cv);
   }
 
+  var sunNow = sunAlt(now());
   function setup() {
     W = window.innerWidth; H = window.innerHeight;
     K.width = W; K.height = H;
@@ -390,23 +468,25 @@
   }
   function layerCanvas(h) { var cv = document.createElement("canvas"); cv.width = W; cv.height = Math.ceil(h); return cv; }
   function buildAmbient() {
-    var old = document.querySelectorAll(".amb"); for (var o = 0; o < old.length; o++) old[o].parentNode.removeChild(old[o]);
-    var before = $("fx");
+    var old = document.querySelectorAll(".wrapL, .wrapS"); for (var o = 0; o < old.length; o++) old[o].parentNode.removeChild(old[o]);
+    var wl = document.createElement("div"), wsx = document.createElement("div"); wl.className = "wrapL"; wsx.className = "wrapS";
+    document.body.insertBefore(wsx, $("sky").nextSibling); document.body.insertBefore(wl, $("fx"));
     // string lights: three groups, staggered fades = a gentle chase
     var stripH = H * .24;
     [0, 1, 2].forEach(function (g) {
       var cv = layerCanvas(stripH), x = cv.getContext("2d");
       bulbs.forEach(function (b) { if (b.idx % 3 === g) x.drawImage(bulbSprite(b.c), b.x - 50, b.y - 42); });
       cv.className = "amb lights"; cv.style.height = stripH + "px"; cv.style.animationDelay = (-g * .87) + "s";
-      document.body.insertBefore(cv, before);
+      wl.appendChild(cv);
     });
     // stars: three twinkling groups
     [0, 1, 2].forEach(function (g) {
       var cv = layerCanvas(H * .72), x = cv.getContext("2d"); x.fillStyle = "#fff";
       for (var i = g; i < stars.length; i += 3) { var st = stars[i]; x.fillRect(st.x, st.y, st.r + .6, st.r + .6); }
       cv.className = "amb stars"; cv.style.height = (H * .72) + "px"; cv.style.animationDuration = (2.6 + g * 1.3) + "s"; cv.style.animationDelay = (-g * 1.1) + "s";
-      document.body.insertBefore(cv, $("sky").nextSibling);
+      wsx.appendChild(cv);
     });
+    wsx.style.opacity = Math.max(0, Math.min(1, (-sunNow - 2) / 8));
   }
   function newFlake(anyY) { var r = Math.random();
     return { x: Math.random() * W, y: anyY ? Math.random() * H : -10, r: .8 + r * r * 3, v: .3 + r * 1.0, w: Math.random() * 6.28, a: .3 + r * .6 }; }
@@ -416,12 +496,52 @@
     var g = kc.createLinearGradient(0, 0, 0, H); g.addColorStop(0, top); g.addColorStop(.6, mid); g.addColorStop(1, "#020203");
     kc.fillStyle = g; kc.fillRect(0, 0, W, H);
   }
+  // sun altitude (degrees) for Warrenville at a given moment, standard low-precision formulas
+  function sunAlt(date) {
+    var rad = Math.PI / 180, d = (date.getTime() - 946728000000) / 86400000;
+    var g = (357.529 + .98560028 * d) * rad, q = 280.459 + .98564736 * d;
+    var L = (q + 1.915 * Math.sin(g) + .02 * Math.sin(2 * g)) * rad, e = (23.439 - .00000036 * d) * rad;
+    var ra = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L)), dec = Math.asin(Math.sin(e) * Math.sin(L));
+    var gmst = ((18.697374558 + 24.06570982441908 * d) % 24) * 15 * rad, ha = gmst + LON * rad - ra, lat = LAT * rad;
+    return Math.asin(Math.sin(lat) * Math.sin(dec) + Math.cos(lat) * Math.cos(dec) * Math.cos(ha)) / rad;
+  }
+  function moonAge(date) { var P = 29.530588853, a = ((date.getTime() - Date.UTC(2000, 0, 6, 18, 14)) / 86400000) % P; return a < 0 ? a + P : a; }
+  function hexMix(a, b, t) {
+    var pa = [parseInt(a.substr(1, 2), 16), parseInt(a.substr(3, 2), 16), parseInt(a.substr(5, 2), 16)],
+        pb = [parseInt(b.substr(1, 2), 16), parseInt(b.substr(3, 2), 16), parseInt(b.substr(5, 2), 16)];
+    return "rgb(" + pa.map(function (v, i) { return Math.round(v + (pb[i] - v) * t); }).join(",") + ")";
+  }
+  var SKY = [ // [sun altitude, top colour, horizon colour]
+    [-90, "#050816", "#060812"], [-12, "#050816", "#0a1024"], [-6, "#0e1a3c", "#2a2752"],
+    [-2, "#1b2a5a", "#7a4a6a"], [2, "#2a4580", "#d9825a"], [8, "#25558f", "#8fb4d6"], [90, "#1d4a85", "#6f9ccc"] ];
+  function skyColors(alt) {
+    for (var i = 1; i < SKY.length; i++) if (alt <= SKY[i][0]) {
+      var a = SKY[i - 1], b = SKY[i], t = (alt - a[0]) / (b[0] - a[0]);
+      return [hexMix(a[1], b[1], t), hexMix(a[2], b[2], t)];
+    }
+    return [SKY[6][1], SKY[6][2]];
+  }
+  function realSky() {
+    var c = skyColors(sunNow), g = kc.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, c[0]); g.addColorStop(.72, c[1]); g.addColorStop(1, "#05060a");
+    kc.fillStyle = g; kc.fillRect(0, 0, W, H);
+    var ws = document.querySelector(".wrapS"); if (ws) ws.style.opacity = Math.max(0, Math.min(1, (-sunNow - 2) / 8));
+  }
   function moon() {
     var mx = W * .9, my = H * .2, mr = H * .042;
-    kc.drawImage(glowSprite("255,245,220", 400, .2), mx - mr * 4, my - mr * 4, mr * 8, mr * 8);
-    kc.fillStyle = "#f6edd6"; kc.beginPath(); kc.arc(mx, my, mr, 0, 6.283); kc.fill();
-    kc.fillStyle = "rgba(200,190,170,.35)";
-    [[-.3,-.2,.18],[.25,.15,.14],[-.05,.35,.1]].forEach(function (c) { kc.beginPath(); kc.arc(mx + c[0] * mr, my + c[1] * mr, c[2] * mr, 0, 6.283); kc.fill(); });
+    if (sunNow > 3) { // daytime: a soft sun instead of the moon
+      var sy = H * (.42 - Math.min(60, sunNow) / 60 * .28);
+      kc.drawImage(glowSprite("255,236,190", 400, .5), mx - mr * 6, sy - mr * 6, mr * 12, mr * 12);
+      kc.fillStyle = "#fff4d8"; kc.beginPath(); kc.arc(mx, sy, mr * .9, 0, 6.283); kc.fill(); return;
+    }
+    var age = moonAge(now()), P = 29.530588853, k = Math.cos(2 * Math.PI * age / P), lit = (1 - k) / 2;
+    kc.globalAlpha = Math.max(.25, Math.min(1, (-sunNow + 4) / 8));
+    kc.drawImage(glowSprite("255,245,220", 400, .06 + .16 * lit), mx - mr * 4, my - mr * 4, mr * 8, mr * 8);
+    kc.fillStyle = "rgba(160,170,200,.10)"; kc.beginPath(); kc.arc(mx, my, mr, 0, 6.283); kc.fill(); // earthshine
+    kc.save(); kc.translate(mx, my); if (age > P / 2) kc.scale(-1, 1);
+    kc.fillStyle = "#f6edd6"; kc.beginPath(); kc.arc(0, 0, mr, -Math.PI / 2, Math.PI / 2, false);
+    kc.ellipse(0, 0, mr * Math.abs(k), mr, 0, Math.PI / 2, -Math.PI / 2, k > 0); kc.fill();
+    kc.restore(); kc.globalAlpha = 1;
   }
   function hills() {
     var hg = kc.createLinearGradient(0, H * .8, 0, H); hg.addColorStop(0, "#0b0e18"); hg.addColorStop(1, "#05060a");
@@ -455,7 +575,7 @@
     fireBox = { x: fx0, w: fw, y: H - fh * .14 };
   }
   function villageScene() {
-    skyGradient("#0a1228", "#060812"); moon();
+    realSky(); moon();
     function groundY(x) { return H * .9 - Math.sin(x / W * 4) * H * .015; }
     kc.fillStyle = "#c9d3e3"; kc.beginPath(); kc.moveTo(0, H);
     for (var x = 0; x <= W; x += 20) kc.lineTo(x, groundY(x)); kc.lineTo(W, H); kc.fill();
@@ -481,12 +601,13 @@
     fireBox = null; village = []; embers = [];
     if (scene === 1) fireplace();
     else if (scene === 2) villageScene();
-    else { skyGradient("#050816", "#040409"); moon(); hills(); }
+    else { realSky(); moon(); hills(); }
     wires.forEach(function (w) { kc.strokeStyle = "rgba(255,255,255,.08)"; kc.lineWidth = 1.2; kc.beginPath();
       w.forEach(function (p, i) { i ? kc.lineTo(p[0], p[1]) : kc.moveTo(p[0], p[1]); }); kc.stroke(); });
 
     document.body.classList.toggle("indoor", scene === 1);
   }
+  setInterval(function () { var a = sunAlt(now()); if (Math.abs(a - sunNow) > .4) { sunNow = a; if (scene !== 1) drawScene(); } }, 60000);
   function setScene(n) {
     scene = (n + scenes.length) % scenes.length; drawScene(); toast(scenes[scene]);
     try { localStorage.setItem("xmasScene", scene); } catch (e) {}
@@ -533,13 +654,14 @@
     sleighImg = cv.toDataURL("image/png"); return sleighImg;
   }
   function launchSleigh(t, manual) {
-    if (sleigh) return;
-    var el = document.createElement("div"); el.className = "sleigh";
+    if (sleigh && manual !== "land") return;
+    if (sleigh && sleigh.parentNode) sleigh.parentNode.removeChild(sleigh);
+    var el = document.createElement("div"); el.className = "sleigh" + (manual === "land" ? " land" : "");
     var im = document.createElement("img"); im.src = sleighPicture(); el.appendChild(im);
     el.addEventListener("animationend", function (e) { if (e.target === el) { el.parentNode && el.parentNode.removeChild(el); sleigh = null; } });
     document.body.insertBefore(el, $("fx")); sleigh = el;
     var b = $("banner"); if (document.body.classList.contains("finale")) b = { classList: { add: function () {}, remove: function () {} } };
-    b.textContent = manual ? "Ho ho ho!" : (isEve ? "Santa is passing by right now" : "Santa sighting!");
+    b.textContent = manual === "land" ? "Santa is landing in Warrenville!" : manual ? "Ho ho ho!" : (isEve ? "Santa is passing by right now" : "Santa sighting!");
     b.classList.add("on"); setTimeout(function () { b.classList.remove("on"); }, 4000);
     nextSleigh = t + (isEve ? 25000 : 60000) + Math.random() * 20000;
     jingle();
@@ -617,14 +739,19 @@
     while (nextT < actx.currentTime + .5) {
       var s = SONGS[songI], n = s[noteI];
       bell(freq(n[0]), nextT, n[1] * BEAT, .5);
+      (function (when, idx) { setTimeout(function () { beat(idx); }, Math.max(0, (when - actx.currentTime) * 1000)); })(nextT, noteI);
       nextT += n[1] * BEAT; noteI++;
       if (noteI >= s.length) { noteI = 0; songI = (songI + 1) % SONGS.length; nextT += BEAT * 4; }
     }
   }
+  function beat(i) {
+    if (!musicOn) return; var gs = document.querySelectorAll(".lights"); if (!gs.length) return;
+    var g = gs[i % gs.length]; g.classList.add("beat"); setTimeout(function () { g.classList.remove("beat"); }, 90);
+  }
   function toggleMusic() {
     if (!audio()) { toast("Music isn't supported here"); return; }
     if (actx.state === "suspended") actx.resume();
-    musicOn = !musicOn;
+    musicOn = !musicOn; document.body.classList.toggle("musicmode", musicOn);
     if (musicOn) { nextT = actx.currentTime + .1; schedTimer = setInterval(schedule, 120); toast("♪ Music on"); }
     else { clearInterval(schedTimer); toast("Music off"); }
   }
@@ -791,6 +918,7 @@
       else if (k === 57) celebrate(true); // secret: 9 = fireworks
       else if (k === 55) startQuiz();
       else if (k === 51) foundElf();
+      else if (k === 49) toggleSnowMode();
       else handled = false;
     }
     if (handled) e.preventDefault();
@@ -862,6 +990,48 @@
     }
     return cv.toDataURL("image/png");
   }
+  var wxCode = -1, snowMode = "always";
+  try { snowMode = localStorage.getItem("snowMode") || "always"; } catch (e) {}
+  function wxLayer(cls, tiles) {
+    var w = document.createElement("div"); w.className = "wx " + cls;
+    tiles.forEach(function (t) { var d = document.createElement("div"); d.className = "tile"; d.style.backgroundImage = "url(" + t[0] + ")";
+      d.style.animationDuration = t[1] + "s"; if (t[2]) d.style.opacity = t[2]; w.appendChild(d); });
+    document.body.insertBefore(w, $("snow")); return w;
+  }
+  function rainTile(n, alpha) {
+    var cv = document.createElement("canvas"); cv.width = cv.height = 512; var x = cv.getContext("2d");
+    x.strokeStyle = "rgba(190,210,240," + alpha + ")"; x.lineWidth = 1.2;
+    for (var i = 0; i < n; i++) { var px = Math.random() * 512, py = Math.random() * 512, l = 14 + Math.random() * 18;
+      x.beginPath(); x.moveTo(px, py); x.lineTo(px - l * .18, py + l); x.stroke(); }
+    return cv.toDataURL("image/png");
+  }
+  function cloudTile(n, rgb, alpha, h) {
+    var cv = document.createElement("canvas"); cv.width = 1024; cv.height = h; var x = cv.getContext("2d");
+    for (var i = 0; i < n; i++) { var px = Math.random() * 1024, py = h * (.1 + Math.random() * .5), r = 90 + Math.random() * 160;
+      [0, 1024, -1024].forEach(function (o) { var g = x.createRadialGradient(px + o, py, 0, px + o, py, r);
+        g.addColorStop(0, "rgba(" + rgb + "," + alpha + ")"); g.addColorStop(1, "rgba(" + rgb + ",0)");
+        x.fillStyle = g; x.fillRect(px + o - r, py - r, r * 2, r * 2); }); }
+    return cv.toDataURL("image/png");
+  }
+  var rainL = null, cloudL = null, fogL = null;
+  function applyWeather() {
+    var c = wxCode, rain = (c >= 51 && c <= 67) || (c >= 80 && c <= 82) || c >= 95, snowing = (c >= 71 && c <= 77) || c === 85 || c === 86;
+    var cloudy = c === 2 || c === 3 || rain || snowing, foggy = c === 45 || c === 48;
+    if (rain && !rainL) rainL = wxLayer("rain", [[rainTile(140, .35), .9], [rainTile(60, .55), .6]]);
+    if (cloudy && !cloudL) cloudL = wxLayer("cloud", [[cloudTile(10, "150,160,185", .16, Math.ceil(H * .55)), 160]]);
+    if (foggy && !fogL) fogL = wxLayer("fog", [[cloudTile(16, "200,205,215", .22, H), 90]]);
+    var showSnow = snowMode === "always" || snowing;
+    if (rainL) rainL.classList.toggle("on", rain && snowMode !== "always");
+    if (cloudL) cloudL.classList.toggle("on", cloudy);
+    if (fogL) fogL.classList.toggle("on", foggy);
+    var sw = document.querySelector(".snowwrap");
+    if (sw) { sw.style.opacity = showSnow ? "" : "0"; sw.classList.toggle("heavy", snowing && (c === 75 || c === 86)); }
+  }
+  function toggleSnowMode() {
+    snowMode = snowMode === "always" ? "match" : "always";
+    try { localStorage.setItem("snowMode", snowMode); } catch (e) {}
+    toast(snowMode === "always" ? "Snow: always on" : "Weather: matches outside"); applyWeather();
+  }
   (function buildSnow() {
     var wrap = document.createElement("div"); wrap.className = "snowwrap";
     [[90, .6, 1.6, .55, false, 22, "9s"], [12, 2.2, 3.4, .85, true, 12, "6s"]].forEach(function (L) {
@@ -874,7 +1044,7 @@
   })();
   window.addEventListener("resize", setup);
   setup(); tick(); setInterval(tick, 1000);
-  seasonPhase = phaseOf(now()).p; $("fact").innerHTML = "<small>Did you know</small>" + factList()[fi++ % factList().length];
+  seasonPhase = phaseOf(now()).p; if (!tracking) $("fact").innerHTML = "<small>Did you know</small>" + factList()[fi++ % factList().length];
   renderBoard(); loadFamily(); setInterval(loadFamily, 2 * 60 * 1000); placeElf(); setInterval(showFact, 15000);
   loadWeather(); setInterval(loadWeather, 20 * 60 * 1000);
   setTimeout(showHint, 1500);
